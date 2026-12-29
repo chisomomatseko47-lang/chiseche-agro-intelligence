@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { FarmStore, ChecklistItem } from '../lib/types';
-import { getBatchDay, getGrowthPhase, getTargetWeight, getTemperatureTarget, getFeedPhase, generateTodayChecklist } from '../lib/store';
+import { getBatchDay, getGrowthPhase, getTargetWeight, getTemperatureTarget, getFeedPhase, generateTodayChecklist, getTodayAgenda } from '../lib/store';
 import { callClaude, getFarmSystemPrompt } from '../lib/api';
 import { format, parseISO } from 'date-fns';
 import { NavModule } from '../App';
@@ -32,6 +32,7 @@ export default function Dashboard({ store, updateStore, batchDay, setActiveModul
     : 0;
   const daysToHarvest = Math.max(0, 38 - batchDay);
   const today = format(new Date(), 'yyyy-MM-dd');
+  const agenda = getTodayAgenda(store, 7);
 
   // Load today's checklist
   useEffect(() => {
@@ -152,6 +153,60 @@ export default function Dashboard({ store, updateStore, batchDay, setActiveModul
             <div className="text-[#8a8070] text-xs">days to harvest</div>
           </div>
         </div>
+      </div>
+
+      {/* Today's Agenda — the daily go-to */}
+      <div className="mb-6 rounded-xl p-4" style={{ background: '#1a1205', border: '1px solid #2a2010' }}>
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <CheckSquare size={16} className="text-[#D4831A]" />
+            <h2 className="text-[#F5F0E8] text-sm font-bold">Today &amp; this week</h2>
+          </div>
+          {agenda.length > 0 && (
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#8a8070]">
+              {agenda.filter(a => a.status === 'overdue').length} overdue · {agenda.filter(a => a.status === 'today').length} today
+            </span>
+          )}
+        </div>
+        {agenda.length === 0 ? (
+          <div className="py-4 text-center text-xs text-[#6a6050]">Nothing due in the next 7 days. You're on top of it.</div>
+        ) : (
+          <div className="space-y-1.5">
+            {agenda.map(item => {
+              const dot =
+                item.status === 'overdue' ? '#e5484d' :
+                item.status === 'today' ? '#D4831A' :
+                item.status === 'soon' ? '#d9a441' : '#4A7C24';
+              const when =
+                item.status === 'overdue' ? `${Math.abs(item.daysUntil)}d overdue` :
+                item.status === 'today' ? 'TODAY' :
+                `in ${item.daysUntil}d`;
+              const canTick = item.source === 'reminder';
+              return (
+                <div key={item.id} className="flex items-center gap-3 rounded-lg px-3 py-2" style={{ background: '#0f0d09' }}>
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot }} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs text-[#e9e2d2]">{item.title}</div>
+                    <div className="text-[10px] capitalize text-[#6a6050]">{item.category}</div>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide" style={{ color: dot }}>{when}</span>
+                  {canTick && (
+                    <button
+                      onClick={() => {
+                        const rid = item.id.replace(/^rem-/, '');
+                        updateStore({ reminders: store.reminders.map(r => r.id === rid ? { ...r, completed: true } : r) });
+                      }}
+                      className="shrink-0 rounded-md p-1 text-[#6a6050] hover:text-[#4A7C24]"
+                      title="Mark done"
+                    >
+                      <CheckSquare size={14} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Status Cards */}

@@ -204,3 +204,58 @@ export function generateTodayChecklist(startDate: string): { task: string; categ
   );
   return tasks;
 }
+
+// ── Unified "Today's Agenda" across the whole farm ──
+export interface AgendaItem {
+  id: string;
+  title: string;
+  category: string;
+  dueDate: string;        // yyyy-MM-dd
+  daysUntil: number;      // negative = overdue
+  status: 'overdue' | 'today' | 'soon' | 'upcoming';
+  source: 'reminder' | 'pay' | 'crop' | 'livestock';
+}
+
+export function getTodayAgenda(store: FarmStore, horizonDays = 7): AgendaItem[] {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const items: AgendaItem[] = [];
+
+  const classify = (dueDate: string): { daysUntil: number; status: AgendaItem['status'] } | null => {
+    if (!dueDate) return null;
+    const d = parseISO(dueDate);
+    if (isNaN(d.getTime())) return null;
+    const daysUntil = differenceInDays(d, today);
+    if (daysUntil > horizonDays) return null;
+    const status: AgendaItem['status'] =
+      daysUntil < 0 ? 'overdue' : daysUntil === 0 ? 'today' : daysUntil <= 3 ? 'soon' : 'upcoming';
+    return { daysUntil, status };
+  };
+
+  // Reminders (vaccinations, health schedule, management) not yet completed
+  for (const r of store.reminders || []) {
+    if (r.completed) continue;
+    const c = classify(r.dueDate);
+    if (!c) continue;
+    items.push({ id: `rem-${r.id}`, title: r.title, category: r.category, dueDate: r.dueDate, ...c, source: 'reminder' });
+  }
+
+  // Employee pay dates
+  for (const e of store.employees || []) {
+    const c = classify(e.payDate);
+    if (!c) continue;
+    const amt = e.payAmount ? ` — K${e.payAmount.toLocaleString()}` : '';
+    items.push({ id: `pay-${e.id}`, title: `Pay ${e.name}${amt}`, category: 'Payroll', dueDate: e.payDate, ...c, source: 'pay' });
+  }
+
+  // Crop harvest dates
+  for (const crop of store.crops || []) {
+    if (!crop.expectedHarvestDate || crop.stage === 'harvested') continue;
+    const c = classify(crop.expectedHarvestDate);
+    if (!c) continue;
+    items.push({ id: `crop-${crop.id}`, title: `Harvest ${crop.crop} (${crop.hectares}ha)`, category: 'Crops', dueDate: crop.expectedHarvestDate, ...c, source: 'crop' });
+  }
+
+  // Sort: overdue first, then soonest
+  return items.sort((a, b) => a.daysUntil - b.daysUntil);
+}
