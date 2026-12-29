@@ -3,10 +3,33 @@ import { differenceInDays, addDays, format, parseISO } from 'date-fns';
 
 const STORAGE_KEY = 'chisecheAgro';
 
+// Current real Chiseche Agro stock, used to pre-populate a fresh device.
+function seededStock(): Partial<FarmStore> {
+  const now = new Date().toISOString();
+  const sid = (s: string) => `seed-${s}`;
+  return {
+    livestock: [
+      { id: sid('broilers'), kind: 'broilers', label: 'Broilers', count: 18, notes: 'Getting more soon', updatedAt: now },
+      { id: sid('pigs'), kind: 'pigs', label: 'Pigs', count: 5, notes: '3 pregnant sows, 2 males', updatedAt: now },
+      { id: sid('quails'), kind: 'quails', label: 'Quails', count: 150, notes: '', updatedAt: now },
+      { id: sid('rabbits'), kind: 'rabbits', label: 'Rabbits', count: 12, notes: '', updatedAt: now },
+      { id: sid('ducks'), kind: 'ducks', label: 'Ducks', count: 18, notes: '', updatedAt: now },
+      { id: sid('freerange'), kind: 'free-range', label: 'Free-range birds (restocking)', count: 0, notes: 'Previous flock gone — planning new batch', updatedAt: now },
+    ],
+    crops: [
+      { id: sid('maize'), crop: 'Maize', hectares: 1, stage: 'growing', notes: '', updatedAt: now },
+      { id: sid('sunflower'), crop: 'Sunflower', hectares: 1, stage: 'growing', notes: '', updatedAt: now },
+      { id: sid('groundnuts'), crop: 'Groundnuts', hectares: 0.5, stage: 'growing', notes: '', updatedAt: now },
+      { id: sid('cassava'), crop: 'Cassava', hectares: 0, stage: 'growing', notes: '', updatedAt: now },
+      { id: sid('okra'), crop: 'Okra', hectares: 0, stage: 'growing', notes: 'Garden', updatedAt: now },
+    ],
+  };
+}
+
 export function loadStore(): FarmStore {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...EMPTY_STORE };
+    if (!raw) return { ...EMPTY_STORE, ...seededStock() };
     return { ...EMPTY_STORE, ...JSON.parse(raw) };
   } catch {
     return { ...EMPTY_STORE };
