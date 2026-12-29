@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { FarmStore, EMPTY_STORE } from './lib/types';
 import { loadStore, saveStore, generateSystemReminders, getBatchDay } from './lib/store';
 import { getToken, verifySession, clearSession } from './lib/auth';
+import { fetchCloudState, pushCloudState } from './lib/sync';
 import Login from './components/Login';
 import Sidebar from './components/Sidebar';
 import Onboarding from './components/Onboarding';
@@ -35,8 +36,21 @@ export default function App() {
         return;
       }
       const valid = await verifySession();
-      if (!cancelled) setAuthState(valid ? 'in' : 'out');
-      if (!valid) clearSession();
+      if (!valid) { clearSession(); if (!cancelled) setAuthState('out'); return; }
+      // Pull shared state from the cloud; if present it wins over this device's local copy.
+      const cloud = await fetchCloudState();
+      if (!cancelled && cloud && typeof cloud === 'object') {
+        const merged = { ...EMPTY_STORE, ...cloud };
+        if (merged.settings?.onboardingComplete && merged.reminders.filter(r => r.isSystem).length === 0) {
+          merged.reminders = [...merged.reminders, ...generateSystemReminders(merged.settings.batchAStartDate)];
+        }
+        setStore(merged);
+        saveStore(merged);
+      } else if (!cancelled) {
+        // No cloud state yet — seed the cloud with whatever this device has (incl. pre-loaded stock).
+        pushCloudState(loadStore());
+      }
+      if (!cancelled) setAuthState('in');
     })();
     return () => { cancelled = true; };
   }, []);
@@ -69,7 +83,8 @@ export default function App() {
   const updateStore = (updates: Partial<FarmStore>) => {
     setStore(prev => {
       const next = { ...prev, ...updates };
-      saveStore(next);
+      saveStore(next);       // local cache / offline fallback
+      pushCloudState(next);  // debounced cloud sync across devices
       return next;
     });
   };
