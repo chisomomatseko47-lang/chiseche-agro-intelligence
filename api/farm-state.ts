@@ -5,8 +5,8 @@ import { verifyToken } from './_auth.js';
 // GET  → returns the saved state blob for the logged-in admin
 // POST → upserts the state blob for the logged-in admin
 //
-// Requires: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY env vars.
-// The service-role key lives only on the server and bypasses RLS.
+// Requires: SUPABASE_URL, SUPABASE_ANON_KEY and FARM_DB_KEY env vars.
+// FARM_DB_KEY lives only on the server. The database rules refuse requests without it.
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -23,7 +23,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const apiKey = process.env.SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !apiKey) {
+  const farmKey = process.env.FARM_DB_KEY;
+  if (!supabaseUrl || !apiKey || !farmKey) {
     return res.status(500).json({ error: 'Sync not configured (missing Supabase env vars).' });
   }
 
@@ -33,6 +34,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     'Content-Type': 'application/json',
     apikey: apiKey,
     Authorization: `Bearer ${apiKey}`,
+    'x-farm-key': farmKey,
   };
 
   try {
