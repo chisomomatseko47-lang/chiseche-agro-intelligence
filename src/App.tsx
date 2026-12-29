@@ -15,8 +15,10 @@ import ContentCreation from './components/ContentCreation';
 import SocialMedia from './components/SocialMedia';
 import Playbook from './components/Playbook';
 import AIAdvisor from './components/AIAdvisor';
+import Livestock from './components/Livestock';
+import Team from './components/Team';
 
-export type NavModule = 'dashboard' | 'operations' | 'accounting' | 'sales' | 'brand' | 'marketing' | 'content' | 'social' | 'playbook' | 'advisor';
+export type NavModule = 'dashboard' | 'livestock' | 'operations' | 'accounting' | 'sales' | 'team' | 'brand' | 'marketing' | 'content' | 'social' | 'playbook' | 'advisor';
 
 export default function App() {
   const [store, setStore] = useState<FarmStore>(EMPTY_STORE);
@@ -98,6 +100,8 @@ export default function App() {
       />
       <main className="flex-1 overflow-auto">
         {activeModule === 'dashboard' && <Dashboard store={store} updateStore={updateStore} batchDay={batchDay} setActiveModule={setActiveModule} />}
+        {activeModule === 'livestock' && <Livestock store={store} updateStore={updateStore} />}
+        {activeModule === 'team' && <Team store={store} updateStore={updateStore} />}
         {activeModule === 'operations' && <Operations store={store} updateStore={updateStore} batchDay={batchDay} />}
         {activeModule === 'accounting' && <Accounting store={store} updateStore={updateStore} />}
         {activeModule === 'sales' && <Sales store={store} updateStore={updateStore} />}

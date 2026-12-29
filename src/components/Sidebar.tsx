@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import {
   LayoutDashboard, Settings2, Calculator, ShoppingCart,
   Palette, TrendingUp, FileText, Share2, BookOpen, Bot,
-  ChevronLeft, ChevronRight, Leaf, LogOut
+  ChevronLeft, ChevronRight, Leaf, LogOut, Users
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -20,9 +20,11 @@ interface SidebarProps {
 
 const navItems: { id: NavModule; label: string; icon: any; shortLabel: string }[] = [
   { id: 'dashboard', label: 'Command Center', shortLabel: 'Home', icon: LayoutDashboard },
+  { id: 'livestock', label: 'Livestock & Crops', shortLabel: 'Stock', icon: Leaf },
   { id: 'operations', label: 'Operations', shortLabel: 'Ops', icon: Settings2 },
   { id: 'accounting', label: 'Accounting', shortLabel: 'Finance', icon: Calculator },
   { id: 'sales', label: 'Sales', shortLabel: 'Sales', icon: ShoppingCart },
+  { id: 'team', label: 'Team', shortLabel: 'Team', icon: Users },
   { id: 'playbook', label: 'Playbook', shortLabel: 'Guide', icon: BookOpen },
   { id: 'brand', label: 'Brand Hub', shortLabel: 'Brand', icon: Palette },
   { id: 'marketing', label: 'Marketing', shortLabel: 'Mktg', icon: TrendingUp },

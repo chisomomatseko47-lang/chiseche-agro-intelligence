@@ -101,8 +101,63 @@ export interface ChecklistItem {
   isSystem: boolean;
 }
 
+// ── Flexible livestock & crops (the whole mixed farm) ──
+
+export type LivestockKind =
+  | 'broilers' | 'free-range' | 'layers' | 'quails' | 'ducks'
+  | 'rabbits' | 'pigs' | 'goats' | 'cattle' | 'sheep' | 'other';
+
+export interface LivestockGroup {
+  id: string;
+  kind: LivestockKind;
+  label: string;        // e.g. "Free-range batch 2", "Breeding sows"
+  count: number;        // current head count
+  ageDays?: number;     // optional age in days (for birds)
+  startDate?: string;   // when this group started / arrived
+  notes: string;        // e.g. "3 pregnant, 2 male"
+  updatedAt: string;
+}
+
+export interface CropPlot {
+  id: string;
+  crop: string;         // e.g. "Maize", "Sunflower", "Groundnuts", "Cassava"
+  hectares: number;
+  plantedDate?: string;
+  expectedHarvestDate?: string;
+  stage: 'planned' | 'planted' | 'growing' | 'harvesting' | 'harvested';
+  notes: string;
+  updatedAt: string;
+}
+
+export interface HealthLog {
+  id: string;
+  date: string;
+  groupId?: string;         // links to a LivestockGroup (optional)
+  groupLabel: string;       // snapshot label so it survives group deletion
+  type: 'vaccination' | 'deworming' | 'treatment' | 'health-check' | 'breeding' | 'death' | 'other';
+  detail: string;           // e.g. "Newcastle I-2", "Dewormed with Albendazole"
+  cost?: number;
+}
+
+export interface Employee {
+  id: string;
+  name: string;
+  role: string;             // e.g. "Poultry attendant"
+  location: string;         // where they work, e.g. "Broiler house + quails"
+  duties: string;           // free text of responsibilities
+  phone: string;
+  payAmount: number;        // pay per period
+  payCycle: 'weekly' | 'fortnightly' | 'monthly';
+  payDate: string;          // next pay date (ISO)
+  notes: string;
+}
+
 export interface FarmStore {
   settings: FarmSettings;
+  livestock: LivestockGroup[];
+  crops: CropPlot[];
+  healthLogs: HealthLog[];
+  employees: Employee[];
   mortalityLogs: MortalityLog[];
   feedLogs: FeedLog[];
   weightLogs: WeightLog[];
@@ -129,6 +184,10 @@ export const DEFAULT_SETTINGS: FarmSettings = {
 
 export const EMPTY_STORE: FarmStore = {
   settings: DEFAULT_SETTINGS,
+  livestock: [],
+  crops: [],
+  healthLogs: [],
+  employees: [],
   mortalityLogs: [],
   feedLogs: [],
   weightLogs: [],
