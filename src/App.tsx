@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { FarmStore, EMPTY_STORE } from './lib/types';
 import { loadStore, saveStore, generateSystemReminders, getBatchDay } from './lib/store';
+import { getToken, verifySession, clearSession } from './lib/auth';
+import Login from './components/Login';
 import Sidebar from './components/Sidebar';
 import Onboarding from './components/Onboarding';
 import Dashboard from './components/Dashboard';
@@ -20,6 +22,22 @@ export default function App() {
   const [store, setStore] = useState<FarmStore>(EMPTY_STORE);
   const [activeModule, setActiveModule] = useState<NavModule>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Auth: 'checking' until we confirm a session, then 'in' or 'out'
+  const [authState, setAuthState] = useState<'checking' | 'in' | 'out'>('checking');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!getToken()) {
+        if (!cancelled) setAuthState('out');
+        return;
+      }
+      const valid = await verifySession();
+      if (!cancelled) setAuthState(valid ? 'in' : 'out');
+      if (!valid) clearSession();
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const loaded = loadStore();
@@ -28,6 +46,23 @@ export default function App() {
     }
     setStore(loaded);
   }, []);
+
+  const handleLogout = () => {
+    clearSession();
+    setAuthState('out');
+  };
+
+  if (authState === 'checking') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0f0d09] text-[#a39b8b]" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+        <div className="animate-pulse text-sm">Loading…</div>
+      </div>
+    );
+  }
+
+  if (authState === 'out') {
+    return <Login onSuccess={() => setAuthState('in')} />;
+  }
 
   const updateStore = (updates: Partial<FarmStore>) => {
     setStore(prev => {
@@ -59,6 +94,7 @@ export default function App() {
         setIsOpen={setSidebarOpen}
         batchDay={batchDay}
         store={store}
+        onLogout={handleLogout}
       />
       <main className="flex-1 overflow-auto">
         {activeModule === 'dashboard' && <Dashboard store={store} updateStore={updateStore} batchDay={batchDay} setActiveModule={setActiveModule} />}

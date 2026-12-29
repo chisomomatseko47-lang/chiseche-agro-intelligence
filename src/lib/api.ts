@@ -6,9 +6,13 @@ export async function callClaude(
   maxTokens = 1000
 ): Promise<string> {
   // Route through our Vercel serverless proxy — keeps API key server-side
+  const token = localStorage.getItem('chiseche_auth_token');
   const response = await fetch('/api/chat', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify({
       model: MODEL,
       max_tokens: maxTokens,

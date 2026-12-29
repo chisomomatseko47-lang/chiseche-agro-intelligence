@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import {
   LayoutDashboard, Settings2, Calculator, ShoppingCart,
   Palette, TrendingUp, FileText, Share2, BookOpen, Bot,
-  ChevronLeft, ChevronRight, Leaf
+  ChevronLeft, ChevronRight, Leaf, LogOut
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -15,6 +15,7 @@ interface SidebarProps {
   setIsOpen: (v: boolean) => void;
   batchDay: number;
   store: FarmStore;
+  onLogout: () => void;
 }
 
 const navItems: { id: NavModule; label: string; icon: any; shortLabel: string }[] = [
@@ -30,7 +31,7 @@ const navItems: { id: NavModule; label: string; icon: any; shortLabel: string }[
   { id: 'advisor', label: 'AI Advisor', shortLabel: 'AI', icon: Bot },
 ];
 
-export default function Sidebar({ activeModule, setActiveModule, isOpen, setIsOpen, batchDay, store }: SidebarProps) {
+export default function Sidebar({ activeModule, setActiveModule, isOpen, setIsOpen, batchDay, store, onLogout }: SidebarProps) {
   const phase = getGrowthPhase(batchDay);
   const totalMortality = store.mortalityLogs.reduce((s, l) => s + l.count, 0);
   const mortalityPct = ((totalMortality / 1000) * 100).toFixed(1);
@@ -106,6 +107,18 @@ export default function Sidebar({ activeModule, setActiveModule, isOpen, setIsOp
           );
         })}
       </nav>
+
+      {/* Logout */}
+      <div className={`border-t border-[#2a2010] ${isOpen ? 'px-3 py-2' : 'px-2 py-2'}`}>
+        <button
+          onClick={onLogout}
+          title="Sign out"
+          className={`group flex items-center gap-3 rounded-lg transition-colors w-full ${isOpen ? 'px-3 py-2' : 'px-0 py-2 justify-center'} text-[#8a8070] hover:bg-[#2a120c] hover:text-[#f0a090]`}
+        >
+          <LogOut size={16} className="flex-shrink-0" />
+          {isOpen && <span className="text-xs font-medium">Sign out</span>}
+        </button>
+      </div>
 
       {/* Footer */}
       {isOpen && (
